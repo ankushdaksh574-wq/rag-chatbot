@@ -1,0 +1,13 @@
+# =============================================
+#   Railway Configuration
+#   - Backend deploy karne ke liye
+# =============================================
+[build]
+# Dockerfile use karenge build ke liye
+dockerfilePath = "backend/Dockerfile"
+
+[deploy]
+# Health check — server running hai ya nahi
+healthcheckPath = "/"
+healthcheckTimeout = 300
+restartPolicyType = "on_failure"

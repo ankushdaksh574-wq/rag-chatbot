@@ -1,0 +1,38 @@
+# =============================================
+#   Docker Compose — Local Development
+#   - Backend  → http://localhost:8000
+#   - Frontend → http://localhost:80
+#   Run: docker-compose up --build
+# =============================================
+
+services:
+
+  # =============================================
+  #   Backend Service — FastAPI
+  # =============================================
+  backend:
+    build:
+      context    : .                          # Root folder se build karo
+      dockerfile : backend/Dockerfile         # Backend ka Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./backend/documents:/app/documents    # PDFs persist hongi
+      - ./backend/chroma_db:/app/chroma_db    # ChromaDB data persist hoga
+    restart: on-failure
+
+  # =============================================
+  #   Frontend Service — React + Nginx
+  #   context = frontend/ folder directly
+  # =============================================
+  frontend:
+    build:
+      context    : ./frontend                 # Frontend folder directly
+      dockerfile : Dockerfile                 # Frontend ka Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: on-failure
