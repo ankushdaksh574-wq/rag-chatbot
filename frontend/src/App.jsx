@@ -153,7 +153,7 @@ const SourceCard = ({ src }) => {
       {open && preview && (
         <div className="source-body">
           <div className="source-body-label">Excerpt</div>
-          <blockquote className="source-quote">"{preview}..."</blockquote>
+          <blockquote className="source-quote">{preview}</blockquote>
         </div>
       )}
     </div>

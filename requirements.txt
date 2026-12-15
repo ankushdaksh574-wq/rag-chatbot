@@ -6,13 +6,12 @@ uvicorn
 python-multipart
 
 # =============================================
-#   LangChain
+#   LangChain 
 # =============================================
 langchain
 langchain-community
-langchain-groq
-langchain-huggingface
 langchain-core
+langchain-groq
 langchain-text-splitters
 
 # =============================================
@@ -26,11 +25,16 @@ chromadb
 pypdf
 
 # =============================================
-#   HuggingFace API (Remote — no local model)
+#   Local AI Models (run on our own server, no API key)
+#   - Embeddings: all-MiniLM-L6-v2
+#   - Reranker:   cross-encoder/ms-marco-MiniLM-L-6-v2
+#   Also installs torch, transformers, huggingface-hub
 # =============================================
-huggingface-hub
+sentence-transformers
 
 # =============================================
 #   Environment Variables
 # =============================================
-python-dotenv
+python-dotenv 
+
+#uvicorn backend.main:app --reload --port 8000

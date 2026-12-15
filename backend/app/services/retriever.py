@@ -1,64 +1,73 @@
-from backend.app.services.vector_store import search_chunks
+import re
+
+from backend.app.services.vector_store import search_chunks, search_multiple_collections
 
 
-# =============================================
-#   Retrieve Relevant Chunks
-#   - Fetches chunks related to the user's query
-# =============================================
-def retrieve_relevant_chunks(
-    query: str,
-    collection_name: str = "default",
-    top_k: int = 5
-) -> list[dict]:
-   
-
-    # Retrieve similar chunks from the vector store
-    chunks = search_chunks(
-        query=query,
-        collection_name=collection_name,
-        top_k=top_k
-    )
-
-    return chunks
+# ---------------------------------------------
+# Step 1: Find the chunks that match the question
+# ---------------------------------------------
+def retrieve_chunks(query: str, collection_name: str = "default", top_k: int = 5) -> list[dict]:
+    """Search ONE pdf and return the best chunks."""
+    return search_chunks(query=query, collection_name=collection_name, top_k=top_k)
 
 
-# =============================================
-#   Convert Chunks into Context
-#   - Creates a readable context for the LLM
-# =============================================
-def format_context(chunks: list[dict]) -> str:
-    
+def retrieve_chunks_from_many(query: str, collection_names: list[str], top_k: int = 5) -> list[dict]:
+    """Search SEVERAL pdfs together and return the best chunks overall."""
+    return search_multiple_collections(query=query, collection_names=collection_names, top_k=top_k)
 
+
+# ---------------------------------------------
+# Step 2: Turn chunks into text for the LLM
+# ---------------------------------------------
+def format_context(chunks: list[dict], with_labels: bool = True) -> str:
+    """
+    Join the chunks into one text block for the LLM prompt.
+
+    with_labels=True  -> every chunk starts with a numbered passage label
+                         so the LLM knows where each piece of text came from.
+    with_labels=False -> plain text only (used for the summary card).
+    """
     if not chunks:
         return "No relevant information found in the documents."
 
-    context_parts = []
+    if not with_labels:
+        return "\n\n".join(chunk["text"] for chunk in chunks)
 
-    for i, chunk in enumerate(chunks, start=1):
-        context_parts.append(
-            f"[Source {i}: {chunk['source']} | Page {chunk['page_number']}]\n"
-            f"{chunk['text']}"
-        )
+    parts = []
+    for index, chunk in enumerate(chunks, start=1):
+        label = f"[S{index}] Source: {chunk['source']} | Page {chunk['page_number']}"
+        parts.append(f"{label}\n{chunk['text']}")
 
-    # Combine all context sections
-    context = "\n\n---\n\n".join(context_parts)
-
-    return context
+    return "\n\n---\n\n".join(parts)
 
 
-# =============================================
-#   Generate Source List
-#   - Creates a unique list of document sources
-# =============================================
-def get_sources(chunks: list[dict]) -> list[str]:
-   
-    sources = []
+# ---------------------------------------------
+# Step 3: Build the sources list shown in the UI
+# ---------------------------------------------
+def resolve_citations(answer: str, chunks: list[dict]) -> tuple[str, list[dict]]:
+    """Expand passage IDs and collect the cited text for each source card."""
+    sources = {}
+    seen_ids = set()
 
-    for chunk in chunks:
-        source = f"{chunk['source']} (Page {chunk['page_number']})"
+    def replace_marker(match):
+        index = int(match.group(1))
+        if not 1 <= index <= len(chunks):
+            return ""
+        chunk = chunks[index - 1]
+        key = (chunk["source"], chunk["page_number"])
+        if index not in seen_ids:
+            seen_ids.add(index)
+            passage = chunk["text"].strip()
+            if key in sources:
+                sources[key]["preview"] += "\n\n" + passage
+            else:
+                sources[key] = {
+                    "file": key[0],
+                    "page": key[1],
+                    "preview": passage,
+                    "score": round(chunk.get("rerank_score", 0), 3),
+                }
+        return f"(Source: {key[0]}, Page {key[1]})"
 
-        # Avoid duplicate entries
-        if source not in sources:
-            sources.append(source)
-
-    return sources
+    answer = re.sub(r"[\[\u3010\uff3b]\s*S(\d{1,6})\s*[\]\u3011\uff3d]", replace_marker, answer, flags=re.IGNORECASE)
+    return answer.strip(), list(sources.values())

@@ -1,38 +1,47 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+MAX_QUESTION_LENGTH = 2000   # protects against huge prompts
+MAX_DOCUMENTS = 10           # max PDFs searched together
 
 
 # ═══════════════════════════════════════════
-#   Chat Request Model (Single PDF)
-#   Used when a user submits a question for ONE document
+#   Chat Request (Single PDF)
 # ═══════════════════════════════════════════
 class ChatRequest(BaseModel):
-    question: str                          # User's question
-    collection_name: str = "default"       # Target document collection for retrieval
+    question: str = Field(max_length=MAX_QUESTION_LENGTH)
+    collection_name: str = "default"       # which PDF to search
 
 
 # ═══════════════════════════════════════════
-#   Multi-PDF Chat Request Model (NEW)
-#   Used when a user wants to search across MULTIPLE documents at once
+#   Chat Request (Multiple PDFs)
 # ═══════════════════════════════════════════
 class MultiChatRequest(BaseModel):
-    question: str                          # User's question
-    collection_names: list[str]            # List of document collections to search together
+    question: str = Field(max_length=MAX_QUESTION_LENGTH)
+    collection_names: list[str] = Field(max_length=MAX_DOCUMENTS)   # PDFs to search together
 
 
 # ═══════════════════════════════════════════
-#   Chat Response Model
-#   Defines the API response structure
+#   Chat Response
+#   Matches what chat.py actually returns
 # ═══════════════════════════════════════════
+class Source(BaseModel):
+    file: str                              # PDF file name
+    page: str                              # page number
+    preview: str                           # first 200 characters of the chunk
+    score: float                           # rerank score (higher = more relevant)
+
+
 class ChatResponse(BaseModel):
-    answer: str                            # Generated answer from the LLM
-    sources: list[str] = []                # Source chunks used to generate the answer
+    question: str
+    answer: str                            # answer from the LLM
+    sources: list[Source] = []
+    followup_questions: list[str] = []
 
 
 # ═══════════════════════════════════════════
-#   Upload Response Model
-#   Returned after successful PDF ingestion
+#   Upload Response
 # ═══════════════════════════════════════════
 class UploadResponse(BaseModel):
-    message: str                           # Success or error message
-    filename: str                          # Uploaded PDF filename
-    total_chunks: int                      # Number of chunks created from the document
+    message: str
+    filename: str
+    total_chunks: int                      # number of chunks created from the PDF

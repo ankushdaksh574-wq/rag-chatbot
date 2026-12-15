@@ -1,36 +1,30 @@
-from fastapi import APIRouter, HTTPException
-from backend.app.models.request_models import ChatRequest, MultiChatRequest   # Import multi-PDF model too
-from backend.app.services.vector_store import search_chunks, search_multiple_collections   # Import multi-search function
-from backend.app.services.llm import generate_answer
-from backend.app.services.llm import get_llm
+import json
+import logging
+import re
+
+import groq
+from fastapi import APIRouter, Depends, HTTPException, Response
 from langchain_core.prompts import ChatPromptTemplate
 
+from backend.app.models.request_models import ChatRequest, MultiChatRequest
+from backend.app.services.llm import generate_answer, invoke_prompt
+from backend.app.services.llm_usage import CallUsage, QuestionUsage
+from backend.app.services.retriever import (
+    retrieve_chunks,
+    retrieve_chunks_from_many,
+    format_context,
+    resolve_citations,
+)
+
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
 # =============================================
-#   Generate Follow-up Questions
-#   - Answer ke baad 3 related questions generate karta hai
-#   - Groq LLM use karta hai
-#   - Returns list of 3 questions
+#   Follow-up questions
+#   A second, small LLM call that suggests 3 next questions
 # =============================================
-def generate_followup_questions(question: str, answer: str) -> list[str]:
-    """
-    User ke question aur bot ke answer ke basis pe
-    3 related follow-up questions generate karta hai.
-
-    Args:
-        question : User ka original question
-        answer   : Bot ka generated answer
-
-    Returns:
-        list[str] : 3 follow-up questions
-    """
-    try:
-        llm = get_llm()
-
-        # Prompt — LLM ko sirf 3 questions return karne hain
-        prompt = ChatPromptTemplate.from_template("""
+FOLLOWUP_PROMPT = ChatPromptTemplate.from_template("""
 Based on this question and answer, generate exactly 3 short follow-up questions.
 
 Original Question: {question}
@@ -40,202 +34,152 @@ RULES:
 - Return ONLY 3 questions, one per line
 - Each question should be short (max 10 words)
 - Questions should be related to the answer
+- Write the questions in the same language as the original question
 - No numbering, no bullet points, no extra text
-- Just 3 plain questions on separate lines
 """)
 
-        chain    = prompt | llm
-        response = chain.invoke({
-            "question" : question,
-            "answer"   : answer
-        })
+# If the answer says nothing was found, follow-up questions are pointless
+NOT_FOUND_TEXT = "could not find this information"
 
-        # Response se 3 questions nikalo
-        lines = [
-            line.strip()
-            for line in response.content.strip().split("\n")
-            if line.strip() and "?" in line   # Sirf questions lao
-        ]
 
-        # Max 3 questions return karo
-        return lines[:3]
+def track_question(response: Response):
+    usage = QuestionUsage()
+    response.headers["X-Request-ID"] = usage.request_id
+    try:
+        yield usage
+    finally:
+        logger.info("chat_usage %s", json.dumps(usage.summary()))
 
-    except Exception:
-        # Agar kuch galat ho toh empty list return karo
+
+def generate_followup_questions(question: str, answer: str, usage: CallUsage) -> list[str]:
+    """Return up to 3 follow-up questions. Returns [] if anything goes wrong."""
+    try:
+        response = invoke_prompt(FOLLOWUP_PROMPT, {"question": question, "answer": answer}, usage)
+
+        questions = []
+        for line in response.content.strip().split("\n"):
+            # Remove "1." / "2)" / "-" / "*" in case the model adds them anyway
+            line = re.sub(r"^\s*(\d+[.)]|[-*\u2022])\s*", "", line).strip()
+            if "?" in line:
+                questions.append(line)
+
+        return questions[:3]
+
+    except Exception as error:
+        # The answer is already ready, so a failed follow-up call must not break the response
+        logger.warning(f"Could not generate follow-up questions: {error}")
         return []
 
 
 # =============================================
-#   Chat Endpoint
-#   POST /chat
-#   - Takes user question
-#   - Searches relevant chunks from ChromaDB
-#   - Generates answer using Groq LLM
-#   - Generates 3 follow-up questions
-#   - Returns answer + sources + follow-up questions
+#   Shared logic for /chat and /chat-multi
+# =============================================
+def answer_from_chunks(question: str, chunks: list[dict], usage: QuestionUsage) -> dict:
+    """Ask the LLM to answer from the chunks, and build the response for the UI."""
+    answer = generate_answer(context=format_context(chunks), question=question, usage=usage.answer)
+
+    answer, sources = resolve_citations(answer, chunks)
+
+    if NOT_FOUND_TEXT in answer.lower():
+        followups = []   # saves one LLM call
+    else:
+        followups = generate_followup_questions(question=question, answer=answer, usage=usage.followup)
+
+    return {
+        "question": question,
+        "answer": answer,
+        "sources": sources,
+        "followup_questions": followups,
+    }
+
+
+def empty_response(question: str, message: str) -> dict:
+    """Response used when no chunk was found."""
+    return {"question": question, "answer": message, "sources": [], "followup_questions": []}
+
+
+def to_http_error(error: Exception) -> HTTPException:
+    """
+    Turn an internal error into a clear message for the user.
+    The details go to the log only, never to the user.
+    """
+    if isinstance(error, groq.RateLimitError):
+        logger.warning(f"Groq rate limit reached: {error}")
+        return HTTPException(status_code=429, detail="The AI service is busy right now. Please try again in a minute.")
+
+    if isinstance(error, groq.APITimeoutError):
+        logger.warning(f"Groq request timed out: {error}")
+        return HTTPException(status_code=504, detail="The AI service took too long to answer. Please try again.")
+
+    if isinstance(error, groq.APIConnectionError):
+        logger.warning(f"Could not reach Groq: {error}")
+        return HTTPException(status_code=503, detail="Could not reach the AI service. Please try again.")
+
+    logger.error("Chat failed", exc_info=error)
+    return HTTPException(status_code=500, detail="Something went wrong while answering. Please try again.")
+
+
+# =============================================
+#   Chat with ONE PDF
+#   POST /api/chat
+#
+#   "def" (not "async def") on purpose: FastAPI runs it in a worker thread, so
+#   the slow embedding and LLM calls do not freeze the server for other users.
 # =============================================
 @router.post("/chat")
-async def chat(request: ChatRequest):
-
-    # ── Step 1: Validate Question ─────────────────────────
-    if not request.question.strip():
-        raise HTTPException(
-            status_code = 400,
-            detail      = "Question cannot be empty."
-        )
+def chat(request: ChatRequest, usage: QuestionUsage = Depends(track_question)):
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
     try:
-        # ── Step 2: Retrieve Relevant Chunks ──────────────
-        # Search ChromaDB for top 3 most relevant chunks
-        # Change top_k to get more or fewer results
-        relevant_chunks = search_chunks(
-            query           = request.question,
-            collection_name = request.collection_name,
-            top_k           = 3
+        chunks = retrieve_chunks(
+            query=question,
+            collection_name=request.collection_name,
+            top_k=3,
         )
 
-        # ── Step 3: Handle Empty Results ──────────────────
-        if not relevant_chunks:
-            return {
-                "question"          : request.question,
-                "answer"            : "No relevant information found. Please upload a PDF first.",
-                "sources"           : [],
-                "followup_questions": []
-            }
+        if not chunks:
+            return empty_response(question, "No relevant information found. Please upload a PDF first.")
 
-        # ── Step 4: Build Context String ──────────────────
-        context = "\n\n".join([chunk["text"] for chunk in relevant_chunks])
+        return answer_from_chunks(question, chunks, usage)
 
-        # ── Step 5: Generate Answer via LLM ───────────────
-        answer = generate_answer(
-            context  = context,
-            question = request.question
-        )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise to_http_error(error) from error
 
-       # ── Step 6: Collect Sources with Preview Text ─────
-        seen = set()
-        sources = []
-        for chunk in relevant_chunks:
-            key = f"{chunk['source']}_page_{chunk['page_number']}"
-            if key not in seen:
-                seen.add(key)
-                sources.append({
-                    "file"    : chunk["source"],
-                    "page"    : chunk["page_number"],
-                    "preview" : chunk["text"][:200].strip(),  # First 200 chars
-                    "score"   : round(chunk.get("rerank_score", 0), 3)
-                })
-
-        # ── Step 7: Generate Follow-up Questions ──────────
-        # Answer ke baad 3 related questions generate karo
-        followup_questions = generate_followup_questions(
-            question = request.question,
-            answer   = answer
-        )
-
-        # ── Step 8: Return Response ────────────────────────
-        return {
-            "question"           : request.question,
-            "answer"             : answer,
-            "sources"            : sources,
-            "followup_questions" : followup_questions   # ✅ New field!
-        }
-
-    except Exception as e:
-        raise HTTPException(
-            status_code = 500,
-            detail      = f"Chat error: {str(e)}"
-        )
-    
 
 # =============================================
-#   Multi-PDF Chat Endpoint (NEW)
-#   POST /chat-multi
-#   - Takes a question + list of selected document collections
-#   - Searches ALL selected documents together
-#   - Merges and re-ranks results from every document
-#   - Generates ONE answer using context pulled from multiple PDFs
-#   - Sources clearly show WHICH document each answer part came from
+#   Chat with SEVERAL PDFs together
+#   POST /api/chat-multi
+#   Chunks from all selected PDFs are ranked together, and each source
+#   shows which PDF it came from.
 # =============================================
 @router.post("/chat-multi")
-async def chat_multi(request: MultiChatRequest):
+def chat_multi(request: MultiChatRequest, usage: QuestionUsage = Depends(track_question)):
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    # ── Step 1: Validate Question ─────────────────────────
-    if not request.question.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Question cannot be empty."
-        )
-
-    # ── Step 2: Validate Document Selection ───────────────
-    if not request.collection_names or len(request.collection_names) == 0:
-        raise HTTPException(
-            status_code=400,
-            detail="Please select at least one document."
-        )
+    # Remove repeated names but keep the order
+    collection_names = list(dict.fromkeys(request.collection_names))
+    if not collection_names:
+        raise HTTPException(status_code=400, detail="Please select at least one document.")
 
     try:
-        # ── Step 3: Search Across ALL Selected Documents ──
-        relevant_chunks = search_multiple_collections(
-            query=request.question,
-            collection_names=request.collection_names,
-            top_k=5   # slightly higher than single-PDF since context spans multiple docs
+        chunks = retrieve_chunks_from_many(
+            query=question,
+            collection_names=collection_names,
+            top_k=5,   # a bit more than single-PDF, because the context comes from several documents
         )
 
-        # ── Step 4: Handle Empty Results ──────────────────
-        if not relevant_chunks:
-            return {
-                "question": request.question,
-                "answer": "No relevant information found in the selected documents.",
-                "sources": [],
-                "followup_questions": []
-            }
+        if not chunks:
+            return empty_response(question, "No relevant information found in the selected documents.")
 
-        # ── Step 5: Build Context String ──────────────────
-        # Tag each chunk with its source filename so the LLM
-        # knows which document each piece of information came from
-        context = "\n\n".join([
-            f"[From {chunk['source']}]: {chunk['text']}"
-            for chunk in relevant_chunks
-        ])
+        return answer_from_chunks(question, chunks, usage)
 
-        # ── Step 6: Generate Answer via LLM ───────────────
-        answer = generate_answer(
-            context=context,
-            question=request.question
-        )
-
-        # ── Step 7: Collect Sources with Preview Text ─────
-        # Deduplicate by file + page, so the same chunk doesn't appear twice
-        seen = set()
-        sources = []
-        for chunk in relevant_chunks:
-            key = f"{chunk['source']}_page_{chunk['page_number']}"
-            if key not in seen:
-                seen.add(key)
-                sources.append({
-                    "file": chunk["source"],
-                    "page": chunk["page_number"],
-                    "preview": chunk["text"][:200].strip(),
-                    "score": round(chunk.get("rerank_score", 0), 3)
-                })
-
-        # ── Step 8: Generate Follow-up Questions ──────────
-        followup_questions = generate_followup_questions(
-            question=request.question,
-            answer=answer
-        )
-
-        # ── Step 9: Return Response ────────────────────────
-        return {
-            "question": request.question,
-            "answer": answer,
-            "sources": sources,
-            "followup_questions": followup_questions
-        }
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Multi-document chat error: {str(e)}"
-        )
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise to_http_error(error) from error 

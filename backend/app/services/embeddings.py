@@ -1,77 +1,83 @@
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
-from backend.app.config import HUGGINGFACE_API_KEY, EMBEDDING_MODEL
+import logging
+import threading
+import time
+
+from langchain_core.embeddings import Embeddings
+from sentence_transformers import SentenceTransformer
+
+from backend.app.config import EMBEDDING_MODEL
+
+logger = logging.getLogger(__name__)
 
 
-# =============================================
-#   Embedding Model Setup
-#   - Uses Hugging Face API to generate embeddings
-#   - Runs through the API, not locally
-# =============================================
-def get_embedding_model() -> HuggingFaceEndpointEmbeddings:
+# ---------------------------------------------
+# Local embedding model (runs on our own CPU)
+# ---------------------------------------------
+class LocalEmbeddings(Embeddings):
+    """Wraps a sentence-transformers model with the two methods LangChain expects."""
+
+    def __init__(self, model_name: str):
+        self.model = SentenceTransformer(model_name, device="cpu")
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Turn many chunk texts into vectors (one vector per text)."""
+        if not texts:
+            return []
+        return self.model.encode(texts, batch_size=32, show_progress_bar=False).tolist()
+
+    def embed_query(self, text: str) -> list[float]:
+        """Turn one question into a vector."""
+        return self.model.encode(text, show_progress_bar=False).tolist()
+
+
+# ---------------------------------------------
+# Load the model only once
+# ---------------------------------------------
+_model = None
+_model_lock = threading.Lock()
+
+
+def get_embedding_model() -> LocalEmbeddings:
     """
-    Creates an embedding model using the Hugging Face Inference API.
-
-    Returns:
-        HuggingFaceEndpointEmbeddings: Configured embedding model object.
+    Return the shared embedding model, loading it on first use.
+    The lock makes sure two requests arriving together do not load it twice.
+    Call this once at server start-up so the first user does not wait.
     """
+    global _model
 
-    embeddings = HuggingFaceEndpointEmbeddings(
-        model=EMBEDDING_MODEL,  # e.g. "sentence-transformers/all-MiniLM-L6-v2"
-        huggingfacehub_api_token=HUGGINGFACE_API_KEY
-    )
+    if _model is None:
+        with _model_lock:
+            if _model is None:   # check again: another request may have loaded it while we waited
+                logger.info(f"Loading embedding model '{EMBEDDING_MODEL}' ...")
+                started = time.time()
+                _model = LocalEmbeddings(EMBEDDING_MODEL)
+                logger.info(f"Embedding model ready in {time.time() - started:.1f}s")
 
-    return embeddings
+    return _model
 
 
-# =============================================
-#   Convert Chunks into Embedding Inputs
-#   - Extracts text and metadata from each chunk
-# =============================================
+# ---------------------------------------------
+# Prepare chunk texts and metadata for storing
+# ---------------------------------------------
 def embed_chunks(chunks: list[dict]) -> tuple[list[str], list[dict]]:
     """
-    Prepares chunk texts and metadata for embedding generation.
+    Split chunks into two parallel lists: the texts, and their metadata.
+    (The vectors themselves are created later, in vector_store.store_chunks.)
 
-    Args:
-        chunks: Output from chunking.py
-                Example:
-                [
-                    {
-                        "text": "...",
-                        "page_number": 1,
-                        "source": "doc.pdf",
-                        "chunk_index": 0
-                    }
-                ]
-
-    Returns:
-        tuple:
-            - texts: List of chunk texts
-                     ["chunk1 text", "chunk2 text", ...]
-
-            - metadatas: List of metadata dictionaries
-                         [
-                             {
-                                 "page_number": "1",
-                                 "source": "doc.pdf",
-                                 "chunk_index": "0"
-                             }
-                         ]
+    chunks: output of chunking.create_chunks(), for example
+            {"text": "...", "page_number": 1, "source": "doc.pdf", "chunk_index": 0}
     """
-
     texts = []
     metadatas = []
 
     for chunk in chunks:
-
-        # Extract only the chunk text
         texts.append(chunk["text"])
 
-        # Store metadata separately
-        # ChromaDB expects metadata values as strings
+        # ChromaDB metadata values are stored as strings here
         metadatas.append({
             "page_number": str(chunk["page_number"]),
             "source": chunk["source"],
-            "chunk_index": str(chunk["chunk_index"])
+            "chunk_index": str(chunk["chunk_index"]),
         })
 
-    return texts, metadatas
+    return texts, metadatas 

@@ -2,13 +2,13 @@ import json
 import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from backend.app.services.vector_store import search_chunks
+from backend.app.services.retriever import retrieve_chunks, format_context
 from backend.app.services.llm import get_llm
 from langchain_core.prompts import ChatPromptTemplate
 
 router = APIRouter()
 
-class SummaryRequest(BaseModel):
+class SummaryRequest(BaseModel): 
     collection_name: str
     filename: str
 
@@ -16,7 +16,7 @@ class SummaryRequest(BaseModel):
 @router.post("/summary")
 async def generate_summary(request: SummaryRequest):
     try:
-        chunks = search_chunks(
+        chunks = retrieve_chunks(
             query="main topic overview introduction summary",
             collection_name=request.collection_name,
             top_k=5
@@ -25,7 +25,7 @@ async def generate_summary(request: SummaryRequest):
         if not chunks:
             raise HTTPException(status_code=404, detail="No chunks found.")
 
-        context = "\n\n".join([c["text"] for c in chunks])
+        context = format_context(chunks, with_labels=False)
         llm     = get_llm()
 
         prompt = ChatPromptTemplate.from_template(
@@ -57,4 +57,4 @@ async def generate_summary(request: SummaryRequest):
         return data
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Summary error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Summary error: {str(e)}") 
