@@ -20,15 +20,25 @@ pipeline {
             }
         }
 
-        stage('Validate Configuration') {
+        stage('Validate and Build') {
             steps {
-                sh 'docker compose config --quiet'
-            }
-        }
+                withCredentials([
+                    file(
+                        credentialsId: 'rag-env-file',
+                        variable: 'ENV_FILE'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        umask 077
+                        trap 'rm -f .env' EXIT
 
-        stage('Build Docker Images') {
-            steps {
-                sh 'docker compose -p rag-ci build'
+                        cp "$ENV_FILE" .env
+
+                        docker compose -p rag-ci config --quiet
+                        docker compose -p rag-ci build
+                    '''
+                }
             }
         }
     }
@@ -42,4 +52,4 @@ pipeline {
             echo 'CI pipeline failed'
         }
     }
-}  
+} 
