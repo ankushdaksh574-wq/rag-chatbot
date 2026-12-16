@@ -41,11 +41,34 @@ pipeline {
                 }
             }
         }
+
+        stage('Automated Smoke Testing') {
+            parallel {
+                stage('Backend Test') {
+                    steps {
+                        sh '''
+                            docker run --rm --entrypoint python \
+                            rag-ci-backend:latest \
+                            -c "import fastapi, langchain, chromadb, sentence_transformers; print('Backend test passed')"
+                        '''
+                    }
+                }
+
+                stage('Frontend Test') {
+                    steps {
+                        sh '''
+                            docker run --rm --entrypoint nginx \
+                            rag-ci-frontend:latest -t
+                        '''
+                    }
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'Docker images built successfully'
+            echo 'Docker build and smoke tests passed'
         }
 
         failure {
