@@ -47,3 +47,21 @@ Thumbs.db
 # =============================================
 .vscode/
 .idea/
+
+# Local test environments, synthetic output and reports
+.env.*
+!.env.test.example
+.venv-*/
+env/
+.pytest_cache/
+.test-tmp/
+output/
+tests/reports/
+test-results/
+playwright-report/
+artifacts/
+*.sqlite*
+*.pdf
+!tests/test_data/**/*.pdf
+*.key
+*.pem

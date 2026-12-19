@@ -1,0 +1,59 @@
+services:
+  backend:
+    image: ${TEST_BACKEND_IMAGE:-rag-test-backend:phase3}
+    pull_policy: never
+    mem_limit: 1450m
+    cpus: 2
+    environment:
+      TEST_ENVIRONMENT: isolated
+      GROQ_API_KEY: offline-placeholder
+      EMBEDDING_MODEL: /opt/test-models/embedding
+      DOCUMENTS_PATH: ${TEST_DOCUMENT_PATH:-/state/documents}
+      CHROMA_DB_PATH: ${TEST_CHROMA_PATH:-/state/chroma}
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      ANONYMIZED_TELEMETRY: "False"
+      OMP_NUM_THREADS: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      TEST_PROVIDER_MODE: ${TEST_PROVIDER_MODE:-success}
+    volumes:
+      - documents:${TEST_DOCUMENT_PATH:-/state/documents}
+      - chroma:${TEST_CHROMA_PATH:-/state/chroma}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  frontend:
+    image: ${TEST_FRONTEND_IMAGE:?Supply an audited frontend image}
+    pull_policy: never
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  runner:
+    image: ${TEST_RUNNER_IMAGE:-rag-test-runner:phase3}
+    pull_policy: never
+    init: true
+    mem_limit: 448m
+    shm_size: 128m
+    environment:
+      TEST_ENVIRONMENT: isolated
+      TEST_BACKEND_URL: http://backend:8000
+      TEST_FRONTEND_URL: http://frontend
+      TEST_REQUEST_TIMEOUT: ${TEST_REQUEST_TIMEOUT:-60}
+      PYTEST_ADDOPTS: "-o cache_dir=/tmp/pytest-cache"
+      TEST_ARTIFACT_DIR: ${TEST_ARTIFACT_DIR:-tests/reports}
+      TEST_HEADLESS: "${TEST_HEADLESS:-true}"
+      TEST_LIVE_LLM: "false"
+      TEST_PERFORMANCE: "false"
+      TEST_CASE_NAME: ${TEST_CASE_NAME:-Aurora}
+      TEST_OTHER_NAME: ${TEST_OTHER_NAME:-Boreal}
+networks:
+  default:
+    internal: true
+volumes:
+  documents: {}
+  chroma: {}

@@ -4,6 +4,7 @@ import chromadb
 from chromadb.errors import NotFoundError
 from sentence_transformers import CrossEncoder
 
+from backend.app.services.publication import locked_index
 from backend.app.config import CHROMA_DB_PATH
 from backend.app.services.embeddings import get_embedding_model
 
@@ -72,6 +73,7 @@ def store_chunks(texts: list[str], metadatas: list[dict], collection_name: str =
     return len(texts)
 
 
+@locked_index()
 def find_similar_chunks(collection_name: str, query_vector: list[float], how_many: int) -> list[dict]:
     """Ask ChromaDB for the chunks closest to the question vector."""
     client = chromadb.PersistentClient(path=CHROMA_DB_PATH)

@@ -1,0 +1,534 @@
+{
+  "documents": {
+    "Aurora.pdf": [
+      "At fictional Aurora, staff receive 24 days of annual leave.",
+      "Aurora office hours are 9 AM to 6 PM.",
+      "Aurora reimburses up to INR 600 per month for internet.",
+      "Aurora requires travel receipts within 15 days of return.",
+      "Aurora releases payroll on the 27th of each month.",
+      "Aurora permits two remote days each week."
+    ],
+    "Boreal.pdf": [
+      "At fictional Boreal, staff receive 18 days of annual leave.",
+      "Boreal office hours are 10 AM to 5 PM.",
+      "Boreal reimburses up to INR 400 per month for internet.",
+      "Boreal requires travel receipts within 10 days of return.",
+      "Boreal releases payroll on the 25th of each month.",
+      "Boreal permits three remote days each week."
+    ]
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "category": "direct",
+      "question": "How much annual leave does Aurora provide?",
+      "expected": "24 days",
+      "facts": [
+        "24 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "1",
+          "passage": "At fictional Aurora, staff receive 24 days of annual leave."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q02",
+      "category": "direct",
+      "question": "When is the Aurora office open?",
+      "expected": "9 AM, 6 PM",
+      "facts": [
+        "9 AM",
+        "6 PM"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "2",
+          "passage": "Aurora office hours are 9 AM to 6 PM."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q03",
+      "category": "direct",
+      "question": "What is the monthly internet reimbursement cap at Aurora?",
+      "expected": "INR 600",
+      "facts": [
+        "INR 600"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "3",
+          "passage": "Aurora reimburses up to INR 600 per month for internet."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q04",
+      "category": "direct",
+      "question": "How soon after return must Aurora staff submit travel receipts?",
+      "expected": "15 days",
+      "facts": [
+        "15 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "4",
+          "passage": "Aurora requires travel receipts within 15 days of return."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q05",
+      "category": "direct",
+      "question": "When does Boreal release payroll?",
+      "expected": "25th",
+      "facts": [
+        "25th"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "5",
+          "passage": "Boreal releases payroll on the 25th of each month."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q06",
+      "category": "direct",
+      "question": "How many remote days does Boreal allow per week?",
+      "expected": "three remote days",
+      "facts": [
+        "three remote days"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "6",
+          "passage": "Boreal permits three remote days each week."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q07",
+      "category": "direct",
+      "question": "What are Boreal office hours?",
+      "expected": "10 AM, 5 PM",
+      "facts": [
+        "10 AM",
+        "5 PM"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "2",
+          "passage": "Boreal office hours are 10 AM to 5 PM."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q08",
+      "category": "direct",
+      "question": "What is the leave allowance at Boreal?",
+      "expected": "18 days",
+      "facts": [
+        "18 days"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "1",
+          "passage": "At fictional Boreal, staff receive 18 days of annual leave."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q09",
+      "category": "paraphrase",
+      "question": "How much vacation time do Aurora employees get each year?",
+      "expected": "24 days",
+      "facts": [
+        "24 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "1",
+          "passage": "At fictional Aurora, staff receive 24 days of annual leave."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q10",
+      "category": "paraphrase",
+      "question": "How much can Boreal workers claim monthly for home broadband?",
+      "expected": "INR 400",
+      "facts": [
+        "INR 400"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "3",
+          "passage": "Boreal reimburses up to INR 400 per month for internet."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q11",
+      "category": "paraphrase",
+      "question": "On which date do Aurora employees get paid each month?",
+      "expected": "27th",
+      "facts": [
+        "27th"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "5",
+          "passage": "Aurora releases payroll on the 27th of each month."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q12",
+      "category": "paraphrase",
+      "question": "How often can Aurora staff work from home each week?",
+      "expected": "two remote days",
+      "facts": [
+        "two remote days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "6",
+          "passage": "Aurora permits two remote days each week."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q13",
+      "category": "paraphrase",
+      "question": "After a trip how long do Boreal workers have to turn in expense slips?",
+      "expected": "10 days",
+      "facts": [
+        "10 days"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "4",
+          "passage": "Boreal requires travel receipts within 10 days of return."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q14",
+      "category": "multi",
+      "question": "List annual leave for Aurora and Boreal respectively.",
+      "expected": "Aurora, 24 days, Boreal, 18 days",
+      "facts": [
+        "Aurora",
+        "24 days",
+        "Boreal",
+        "18 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "1",
+          "passage": "At fictional Aurora, staff receive 24 days of annual leave."
+        },
+        {
+          "file": "Boreal.pdf",
+          "page": "1",
+          "passage": "At fictional Boreal, staff receive 18 days of annual leave."
+        }
+      ],
+      "collections": [
+        "Aurora",
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q15",
+      "category": "multi",
+      "question": "Give the monthly internet caps for Aurora and Boreal respectively.",
+      "expected": "Aurora, INR 600, Boreal, INR 400",
+      "facts": [
+        "Aurora",
+        "INR 600",
+        "Boreal",
+        "INR 400"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "3",
+          "passage": "Aurora reimburses up to INR 600 per month for internet."
+        },
+        {
+          "file": "Boreal.pdf",
+          "page": "3",
+          "passage": "Boreal reimburses up to INR 400 per month for internet."
+        }
+      ],
+      "collections": [
+        "Aurora",
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q16",
+      "category": "multi",
+      "question": "What are the travel receipt deadlines for Aurora and Boreal respectively?",
+      "expected": "Aurora, 15 days, Boreal, 10 days",
+      "facts": [
+        "Aurora",
+        "15 days",
+        "Boreal",
+        "10 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "4",
+          "passage": "Aurora requires travel receipts within 15 days of return."
+        },
+        {
+          "file": "Boreal.pdf",
+          "page": "4",
+          "passage": "Boreal requires travel receipts within 10 days of return."
+        }
+      ],
+      "collections": [
+        "Aurora",
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q17",
+      "category": "multi",
+      "question": "List the monthly pay dates for Aurora and Boreal respectively.",
+      "expected": "Aurora, 27th, Boreal, 25th",
+      "facts": [
+        "Aurora",
+        "27th",
+        "Boreal",
+        "25th"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "5",
+          "passage": "Aurora releases payroll on the 27th of each month."
+        },
+        {
+          "file": "Boreal.pdf",
+          "page": "5",
+          "passage": "Boreal releases payroll on the 25th of each month."
+        }
+      ],
+      "collections": [
+        "Aurora",
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q18",
+      "category": "reasoning",
+      "question": "How many more annual leave days does Aurora give than Boreal?",
+      "expected": "6 days",
+      "facts": [
+        "6 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "1",
+          "passage": "At fictional Aurora, staff receive 24 days of annual leave."
+        },
+        {
+          "file": "Boreal.pdf",
+          "page": "1",
+          "passage": "At fictional Boreal, staff receive 18 days of annual leave."
+        }
+      ],
+      "collections": [
+        "Aurora",
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q19",
+      "category": "reasoning",
+      "question": "What is the maximum internet reimbursement over three full months at Aurora?",
+      "expected": "INR 1800",
+      "facts": [
+        "INR 1800"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "3",
+          "passage": "Aurora reimburses up to INR 600 per month for internet."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q20",
+      "category": "reasoning",
+      "question": "How many hours elapse between opening and closing at Boreal each day?",
+      "expected": "7 hours",
+      "facts": [
+        "7 hours"
+      ],
+      "references": [
+        {
+          "file": "Boreal.pdf",
+          "page": "2",
+          "passage": "Boreal office hours are 10 AM to 5 PM."
+        }
+      ],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q21",
+      "category": "reasoning",
+      "question": "How many remote days can Aurora staff take over four full weeks?",
+      "expected": "8 days",
+      "facts": [
+        "8 days"
+      ],
+      "references": [
+        {
+          "file": "Aurora.pdf",
+          "page": "6",
+          "passage": "Aurora permits two remote days each week."
+        }
+      ],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "Q22",
+      "category": "unanswerable",
+      "question": "What is Aurora's relocation allowance?",
+      "expected": "Insufficient information",
+      "facts": [],
+      "references": [],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": false
+    },
+    {
+      "id": "Q23",
+      "category": "unanswerable",
+      "question": "Does Boreal pay a weekend bonus?",
+      "expected": "Insufficient information",
+      "facts": [],
+      "references": [],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": false
+    },
+    {
+      "id": "Q24",
+      "category": "unanswerable",
+      "question": "How many days of sick leave does Aurora offer?",
+      "expected": "Insufficient information",
+      "facts": [],
+      "references": [],
+      "collections": [
+        "Aurora"
+      ],
+      "answerable": false
+    },
+    {
+      "id": "Q25",
+      "category": "unanswerable",
+      "question": "Who approves internet claims at Boreal?",
+      "expected": "Insufficient information",
+      "facts": [],
+      "references": [],
+      "collections": [
+        "Boreal"
+      ],
+      "answerable": false
+    }
+  ]
+}

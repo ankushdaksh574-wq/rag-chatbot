@@ -1,7 +1,7 @@
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from backend.app.services.llm_usage import CallUsage
-from backend.app.config import GROQ_API_KEY, LLM_MODEL
+from backend.app.config import GROQ_API_KEY, LLM_MODEL, LLM_MAX_TOKENS, LLM_REASONING_EFFORT
 
 
 # =============================================
@@ -21,7 +21,8 @@ def get_llm(http_client=None) -> ChatGroq:
         api_key=GROQ_API_KEY,
         model_name=LLM_MODEL,      # Example: llama3-70b-8192
         temperature=0.2,           # Low = focused answers, High = creative answers
-        max_tokens=1024            # Maximum response length
+        max_tokens=LLM_MAX_TOKENS,
+        reasoning_effort=LLM_REASONING_EFFORT or None,
     )
 
     return llm

@@ -1,0 +1,13 @@
+FROM python:3.11-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+WORKDIR /suite
+COPY requirements-test.txt .
+RUN pip install --no-cache-dir -r requirements-test.txt && pip check \
+    && python -m playwright install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home tester
+COPY pytest.ini .
+COPY tests/ tests/
+RUN mkdir -p tests/reports && chown tester:tester tests/reports
+USER tester
+CMD ["sleep", "infinity"]

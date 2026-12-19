@@ -1,0 +1,12 @@
+services:
+  runner:
+    volumes:
+      - packages:/usr/local/lib/python3.11/site-packages
+    environment:
+      TEST_BACKEND_URL: http://frontend
+      TEST_ARTIFACT_DIR: tests/reports/phase5-artifacts
+  backend:
+    volumes:
+      - packages:/test-packages:ro
+volumes:
+  packages: {}

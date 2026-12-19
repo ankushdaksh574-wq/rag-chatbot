@@ -14,6 +14,7 @@ from backend.app.services.retriever import (
     retrieve_chunks_from_many,
     format_context,
     resolve_citations,
+    select_chat_context,
 )
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,7 @@ def generate_followup_questions(question: str, answer: str, usage: CallUsage) ->
 # =============================================
 def answer_from_chunks(question: str, chunks: list[dict], usage: QuestionUsage) -> dict:
     """Ask the LLM to answer from the chunks, and build the response for the UI."""
+    chunks = select_chat_context(chunks)
     answer = generate_answer(context=format_context(chunks), question=question, usage=usage.answer)
 
     answer, sources = resolve_citations(answer, chunks)

@@ -25,7 +25,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 #   Copy Backend Code Only
 #   - .env nahi copy karenge — Railway env variables use karega
 # =============================================
-COPY backend/ ./backend/
+COPY backend/main.py ./backend/
+COPY backend/app/ ./backend/app/
 
 # =============================================
 #   Create Required Directories

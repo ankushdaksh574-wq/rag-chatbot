@@ -1,0 +1,20 @@
+services:
+  backend:
+    volumes:
+      - ./backend/app:/app/backend/app:ro
+      - ./backend/main.py:/app/backend/main.py:ro
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      TEST_PROVIDER_MODE: success
+  frontend:
+    volumes:
+      - ${TEST_FRONTEND_BUILD:?Build the frontend first}:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  runner:
+    volumes:
+      - ./tests:/suite/tests:ro
+      - ./tests/reports:/suite/tests/reports
+    environment:
+      TEST_BACKEND_URL: http://frontend
+      TEST_HEADLESS: "true"
+      TEST_ARTIFACT_DIR: tests/reports/phase5

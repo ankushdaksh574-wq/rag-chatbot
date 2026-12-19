@@ -1,17 +1,22 @@
 import logging
 import os
 import re
-import threading
+import json
+from backend.app.services.publication import JOURNAL, PENDING, locked_index, recover
 import time
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 
+from backend.app.config import DOCUMENTS_PATH
 from backend.app.services.pdf_loader import PDFError, save_pdf, load_pdf
 from backend.app.services.chunking import create_chunks
 from backend.app.services.embeddings import embed_chunks
 from backend.app.services.vector_store import (
     store_chunks,
     delete_collection,
+    get_collection,
     get_collection_source,
 )
 
@@ -22,11 +27,6 @@ router = APIRouter()
 # so a huge file is rejected before it reaches Python.
 MAX_UPLOAD_MB = 25
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
-
-# Only one PDF is indexed at a time. Embedding is heavy on the CPU, and two
-# uploads at once would slow each other down and write to ChromaDB together.
-_index_lock = threading.Lock()
-
 
 # =============================================
 #   Collection Name Sanitizer
@@ -50,10 +50,32 @@ def sanitize_collection_name(filename: str) -> str:
     return name[:512].rstrip("._-")  # cutting at 512 must not leave a symbol at the end
 
 
-def remove_file(file_path: str | None) -> None:
-    """Delete a saved PDF after a failed upload, so no broken files are left behind."""
-    if file_path and os.path.exists(file_path):
-        os.remove(file_path)
+def publish_index(file_path, collection_name, existing_file, texts, metadatas):
+    """Keep the previous index available until the replacement is ready."""
+    destination = os.path.join(DOCUMENTS_PATH, os.path.basename(file_path))
+    staging = "stage_" + uuid4().hex
+    backup = "backup_" + uuid4().hex if existing_file else None
+    try:
+        stored = store_chunks(texts=texts, metadatas=metadatas, collection_name=staging)
+        incoming = get_collection(staging)
+        if incoming.count() != len(texts):
+            raise RuntimeError("Incomplete PDF index")
+        os.replace(file_path, PENDING)
+        temporary = JOURNAL.with_suffix(".tmp")
+        temporary.write_text(json.dumps([collection_name, staging, backup]))
+        os.replace(temporary, JOURNAL)
+        if backup:
+            get_collection(collection_name).modify(name=backup)
+        incoming.modify(name=collection_name)
+        os.replace(PENDING, destination)
+    except Exception:
+        if JOURNAL.exists():
+            recover()
+        else:
+            delete_collection(staging)
+        raise
+    recover()
+    return stored
 
 
 # =============================================
@@ -87,26 +109,19 @@ def upload_pdf(file: UploadFile = File(...)):
     if not file_bytes:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
 
-    file_path = None
     try:
-        # ── Step 2: Save the PDF to disk ──────────────────
-        file_path = save_pdf(file_bytes, filename)
-        saved_name = os.path.basename(file_path)
+        os.makedirs(DOCUMENTS_PATH, exist_ok=True)
+        with locked_index(), TemporaryDirectory(dir=DOCUMENTS_PATH) as directory:
+            file_path = save_pdf(file_bytes, filename, directory)
+            saved_name = os.path.basename(file_path)
+            collection_name = sanitize_collection_name(saved_name)
+            existing_file = get_collection_source(collection_name)
+            if existing_file and existing_file != saved_name:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"'{saved_name}' clashes with the already uploaded '{existing_file}'. Please rename the file.",
+                )
 
-        # ── Step 3: Make a collection name from the file name ──
-        collection_name = sanitize_collection_name(saved_name)
-
-        # Two different files can end up with the same collection name,
-        # for example "my doc.pdf" and "my_doc.pdf". Refuse instead of mixing them.
-        existing_file = get_collection_source(collection_name)
-        if existing_file and existing_file != saved_name:
-            raise HTTPException(
-                status_code=409,
-                detail=f"'{saved_name}' clashes with the already uploaded '{existing_file}'. Please rename the file.",
-            )
-
-        with _index_lock:
-            # ── Step 4: Extract text from the PDF ─────────
             pages = load_pdf(file_path)
             if not pages:
                 raise HTTPException(
@@ -123,14 +138,7 @@ def upload_pdf(file: UploadFile = File(...)):
             texts, metadatas = embed_chunks(chunks)
 
             # ── Step 7: Store in ChromaDB ─────────────────
-            # Delete the old version first, so a re-uploaded (changed) PDF
-            # does not keep old chunks that no longer exist in the new file
-            delete_collection(collection_name)
-            stored = store_chunks(
-                texts=texts,
-                metadatas=metadatas,
-                collection_name=collection_name,
-            )
+            stored = publish_index(file_path, collection_name, existing_file, texts, metadatas)
 
         logger.info(
             f"Indexed '{saved_name}': {len(pages)} pages, {stored} chunks "
@@ -147,15 +155,12 @@ def upload_pdf(file: UploadFile = File(...)):
         }
 
     except HTTPException:
-        remove_file(file_path)
         raise
     except PDFError as error:
         # Not a usable PDF (fake, corrupted, password protected). The message is safe to show.
-        remove_file(file_path)
         raise HTTPException(status_code=400, detail=str(error))
     except Exception:
         # Real server error: keep the details in the log, not in the response
-        remove_file(file_path)
         logger.exception(f"Upload failed for '{filename}'")
         raise HTTPException(
             status_code=500,

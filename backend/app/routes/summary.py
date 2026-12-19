@@ -1,7 +1,7 @@
-import json
+import logging
 import re
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from backend.app.services.retriever import retrieve_chunks, format_context
 from backend.app.services.llm import get_llm
 from langchain_core.prompts import ChatPromptTemplate
@@ -13,8 +13,18 @@ class SummaryRequest(BaseModel):
     filename: str
 
 
-@router.post("/summary")
-async def generate_summary(request: SummaryRequest):
+class SummaryResponse(BaseModel):
+    tldr: str
+    topics: list[str]
+    entities: list[str]
+    dates: list[str]
+    difficulty: str
+    doc_type: str
+    language: str
+
+
+@router.post("/summary", response_model=SummaryResponse)
+def generate_summary(request: SummaryRequest):
     try:
         chunks = retrieve_chunks(
             query="main topic overview introduction summary",
@@ -51,10 +61,14 @@ async def generate_summary(request: SummaryRequest):
         text  = response.content.strip()
         match = re.search(r'\{.*\}', text, re.DOTALL)
         if not match:
-            raise ValueError("No JSON in response")
+            raise HTTPException(status_code=502, detail="Invalid summary response.")
 
-        data = json.loads(match.group())
-        return data
+        return SummaryResponse.model_validate_json(match.group())
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Summary error: {str(e)}") 
+    except ValidationError:
+        raise HTTPException(status_code=502, detail="Invalid summary response.") from None
+    except HTTPException:
+        raise
+    except Exception as error:
+        logging.getLogger(__name__).error("Summary generation failed (%s)", type(error).__name__)
+        raise HTTPException(status_code=500, detail="Could not generate summary.") from None 

@@ -1,0 +1,22 @@
+services:
+  runner:
+    volumes:
+      - test_packages:/usr/local/lib/python3.11/site-packages
+  backend:
+    environment:
+      TEST_BACKEND_URL: http://127.0.0.1:8000
+      TEST_REQUEST_TIMEOUT: 90
+      TEST_PROVIDER_MODE: success
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - test_packages:/test-packages:ro
+      - ./backend/app:/app/backend/app:ro
+      - ./backend/main.py:/app/backend/main.py:ro
+      - ./pytest.ini:/app/pytest.ini:ro
+      - ./tests:/app/tests:ro
+      - ./tests/reports:/reports
+    command: ["sleep", "infinity"]
+    healthcheck:
+      disable: true
+volumes:
+  test_packages: {}

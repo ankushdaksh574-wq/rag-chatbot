@@ -1,0 +1,9 @@
+services:
+  backend:
+    command: ["sleep", "infinity"]
+    healthcheck:
+      disable: true
+    environment:
+      TEST_BACKEND_URL: http://127.0.0.1:8000
+      TEST_REQUEST_TIMEOUT: 90
+      EVALUATION_REPORT: mandatory

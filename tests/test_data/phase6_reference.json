@@ -1,0 +1,228 @@
+{
+  "Q01": {
+    "irrelevant": [
+      "Aurora.pdf:3",
+      "Aurora.pdf:4"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q02": {
+    "irrelevant": [
+      "Aurora.pdf:5",
+      "Aurora.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q03": {
+    "irrelevant": [
+      "Aurora.pdf:4",
+      "Aurora.pdf:5"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q04": {
+    "irrelevant": [
+      "Aurora.pdf:1",
+      "Aurora.pdf:5"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q05": {
+    "irrelevant": [
+      "Boreal.pdf:2",
+      "Boreal.pdf:4"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q06": {
+    "irrelevant": [
+      "Boreal.pdf:1",
+      "Boreal.pdf:4"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q07": {
+    "irrelevant": [
+      "Boreal.pdf:1",
+      "Boreal.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q08": {
+    "irrelevant": [
+      "Boreal.pdf:3",
+      "Boreal.pdf:4"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q09": {
+    "irrelevant": [
+      "Aurora.pdf:3",
+      "Aurora.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q10": {
+    "irrelevant": [
+      "Boreal.pdf:5",
+      "Boreal.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q11": {
+    "irrelevant": [
+      "Aurora.pdf:1",
+      "Aurora.pdf:3"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q12": {
+    "irrelevant": [
+      "Aurora.pdf:1",
+      "Aurora.pdf:5"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q13": {
+    "irrelevant": [
+      "Boreal.pdf:1",
+      "Boreal.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q14": {
+    "irrelevant": [
+      "Aurora.pdf:4",
+      "Aurora.pdf:6",
+      "Boreal.pdf:4"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q15": {
+    "irrelevant": [
+      "Aurora.pdf:5",
+      "Aurora.pdf:6",
+      "Boreal.pdf:5"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q16": {
+    "irrelevant": [
+      "Aurora.pdf:6",
+      "Boreal.pdf:5",
+      "Boreal.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q17": {
+    "irrelevant": [
+      "Aurora.pdf:3",
+      "Boreal.pdf:1",
+      "Boreal.pdf:3"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q18": {
+    "irrelevant": [
+      "Aurora.pdf:4",
+      "Aurora.pdf:6",
+      "Boreal.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q19": {
+    "irrelevant": [
+      "Aurora.pdf:4",
+      "Aurora.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q20": {
+    "irrelevant": [
+      "Boreal.pdf:4",
+      "Boreal.pdf:6"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q21": {
+    "irrelevant": [
+      "Aurora.pdf:1",
+      "Aurora.pdf:4"
+    ],
+    "after": {
+      "recall@5": 1.0
+    }
+  },
+  "Q22": {
+    "irrelevant": [
+      "Aurora.pdf:3",
+      "Aurora.pdf:4",
+      "Aurora.pdf:6"
+    ],
+    "after": {}
+  },
+  "Q23": {
+    "irrelevant": [
+      "Boreal.pdf:3",
+      "Boreal.pdf:5",
+      "Boreal.pdf:6"
+    ],
+    "after": {}
+  },
+  "Q24": {
+    "irrelevant": [
+      "Aurora.pdf:1",
+      "Aurora.pdf:4",
+      "Aurora.pdf:6"
+    ],
+    "after": {}
+  },
+  "Q25": {
+    "irrelevant": [
+      "Boreal.pdf:3",
+      "Boreal.pdf:4",
+      "Boreal.pdf:6"
+    ],
+    "after": {}
+  }
+}

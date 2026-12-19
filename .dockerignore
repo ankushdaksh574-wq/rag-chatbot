@@ -1,37 +1,33 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.log
-
-# Virtual Environment
-.venv/
-venv/
-env/
-
-# Git
-.git/
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/.git
+**/documents
+**/chroma_db
+**/*.pdf
+**/*.sqlite*
+**/.venv*
+**/venv
+**/env
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/node_modules
+**/dist
+**/output
+**/test-results
+**/playwright-report
+**/tests/reports
+**/.test-tmp
+**/artifacts
+**/trace.zip
+**/*.log
+**/.vscode
 .gitignore
-
-# VS Code
-.vscode/
-
-# Environment files
-.env
-
-# Frontend
-frontend/node_modules/
-frontend/dist/
-
-# Python cache
-.pytest_cache/
-.mypy_cache/
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Docker
 Dockerfile.old
 docker-compose.override.yml
+!tests/test_data/**/*.pdf
+**/.DS_Store
+**/Thumbs.db

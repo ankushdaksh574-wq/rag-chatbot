@@ -16,7 +16,7 @@ class PDFError(ValueError):
 # ---------------------------------------------
 # Save the uploaded PDF on disk
 # ---------------------------------------------
-def save_pdf(file_bytes: bytes, filename: str) -> str:
+def save_pdf(file_bytes: bytes, filename: str, directory: str = DOCUMENTS_PATH) -> str:
     """Save the uploaded PDF in the documents folder and return its path."""
 
     # basename drops any folder part, so "../../x.pdf" becomes just "x.pdf"
@@ -28,8 +28,8 @@ def save_pdf(file_bytes: bytes, filename: str) -> str:
     if b"%PDF-" not in file_bytes[:1024]:
         raise PDFError("This file is not a valid PDF.")
 
-    os.makedirs(DOCUMENTS_PATH, exist_ok=True)
-    file_path = os.path.join(DOCUMENTS_PATH, safe_name)
+    os.makedirs(directory, exist_ok=True)
+    file_path = os.path.join(directory, safe_name)
 
     with open(file_path, "wb") as f:
         f.write(file_bytes)
