@@ -14,7 +14,7 @@ REPORTS = ROOT / "tests/reports"
 
 def build(tag):
     for name, recipe, context, extra in [
-        ("backend", "backend/Dockerfile", ".", []),
+        ("backend", "backend/Dockerfile.cpu", ".", []),
         ("frontend", "frontend/Dockerfile", "frontend", []),
         ("runner", "Dockerfile.test", ".", []),
         ("test-backend", "tests/docker/ci.Dockerfile", ".",

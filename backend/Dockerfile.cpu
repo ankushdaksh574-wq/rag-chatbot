@@ -1,0 +1,54 @@
+
+# Stage 1: Build dependencies
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
+
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements.txt constraints-cpu.txt ./
+
+# Install CPU-only PyTorch
+RUN pip install --no-cache-dir torch==2.15.0+cpu \
+    --index-url https://download.pytorch.org/whl/cpu
+
+RUN pip install --no-cache-dir \
+    -r requirements.txt -c constraints-cpu.txt \
+    && pip check
+
+# Stage 2: Runtime
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+
+WORKDIR /app
+
+# Apply verified OS security updates
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libssl3t64=3.5.10-1~deb13u1 \
+    openssl=3.5.10-1~deb13u1 \
+    openssl-provider-legacy=3.5.10-1~deb13u1 \
+    libzstd1=1.5.7+dfsg-1+deb13u1 \
+    libc6=2.41-12+deb13u6 \
+    libc-bin=2.41-12+deb13u6 \
+    passwd=1:4.17.5-0+deb13u1 \
+    login.defs=1:4.17.5-0+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Both Python installations carry their own vendored packaging libraries.
+RUN /usr/local/bin/python -m pip install --no-cache-dir setuptools==82.0.1 \
+    && /opt/venv/bin/python -m pip install --no-cache-dir setuptools==82.0.1 \
+    && /opt/venv/bin/python -m pip check
+
+COPY backend/main.py ./backend/
+COPY backend/app/ ./backend/app/
+
+RUN mkdir -p documents chroma_db
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"] 
